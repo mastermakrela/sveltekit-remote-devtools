@@ -34,7 +34,7 @@
 	"scripts": {
 		"build": "tsc -p tsconfig.json",
 		"dev": "tsc -p tsconfig.json --watch --preserveWatchOutput",
-		"check": "tsc -p tsconfig.json --noEmit && svelte-check --tsconfig tsconfig.client.json",
+		"check": "tsc -p tsconfig.json --noEmit && svelte-check --tsconfig tsconfig.client.json --compiler-warnings const_tag_deprecated:ignore,class_directive_deprecated:ignore",
 		"prepack": "tsc -p tsconfig.json",
 		"test": "bun test"
 	},
@@ -54,16 +54,16 @@
 		}
 	},
 	"dependencies": {
-		"devalue": "^5.0.0"
+		"devalue": "^5.0.0 || ^6.0.4"
 	},
 	"devDependencies": {
-		"@standard-schema/spec": "^1.0.0",
-		"@sveltejs/kit": "^3.1.0",
-		"@types/node": "^26.6.3",
-		"@valibot/to-json-schema": "^1.0.0",
-		"svelte": "^5.57.1",
-		"svelte-check": "^4.7.6",
+		"@standard-schema/spec": "^1.1.0",
+		"@sveltejs/kit": "^3.7.0",
+		"@types/node": "^26.6.12",
+		"@valibot/to-json-schema": "^1.8.1",
+		"svelte": "^5.63.0",
+		"svelte-check": "^4.8.2",
 		"typescript": "^6.0.3",
-		"vite": "^8.3.1"
+		"vite": "^8.4.5"
 	}
 }
