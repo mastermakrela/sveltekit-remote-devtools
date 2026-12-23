@@ -348,7 +348,8 @@ export function curl_line(request: PlaygroundRequest): string {
 	}
 	if (request.body instanceof FormData) {
 		for (const [key, value] of request.body) {
-			if (typeof value === 'string') parts.push('-F', shell_quote(`${key}=${value}`));
+			// not -F: it reads a file when the value starts with @ or <
+			if (typeof value === 'string') parts.push('--form-string', shell_quote(`${key}=${value}`));
 			else if (value.name) parts.push('-F', shell_quote(`${key}=@${value.name}`));
 		}
 	} else if (request.body !== null) parts.push('--data', shell_quote(request.body));

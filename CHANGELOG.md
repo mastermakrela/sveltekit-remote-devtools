@@ -9,6 +9,7 @@
 - The manifest works on Node 18 and 20.
 - Security: with Vite 6 the devtools' endpoints now sit behind Vite's Host check, as they already did with Vite 7 and 8. Before, a website could read captured arguments and results through DNS rebinding.
 - `remote-functions-audit`: repeated calls with the same argument no longer count as N+1, and the script also runs through a symlink (pnpm, `skills add`).
+- Playground: "copy curl" sends form values that start with `@` or `<` as they are, instead of making curl read a file, and types with property names like `content-type` are quoted.
 
 ## 0.3.0
 
