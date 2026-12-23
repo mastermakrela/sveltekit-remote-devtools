@@ -418,6 +418,14 @@ export function remoteDevtools(options: RemoteDevtoolsOptions = {}): Array<Plugi
 						}
 					);
 				});
+
+				return () => {
+					// Vite 6 adds its Host check, the guard against DNS rebinding, after the middlewares above, which
+					// serve captured arguments and results. Vite 7 and later add it first.
+					const { stack } = server.middlewares;
+					const check = stack.findIndex(({ handle }) => (handle as { name?: string }).name === 'viteHostCheckMiddleware');
+					if (check > 0) stack.unshift(...stack.splice(check, 1));
+				};
 			}
 		}
 	];

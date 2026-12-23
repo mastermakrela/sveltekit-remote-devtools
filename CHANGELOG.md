@@ -7,6 +7,7 @@
 - A package.json `imports` entry with conditions no longer breaks the manifest.
 - Functions without extracted types (`types: false`, no TypeScript) are no longer all reported as duplicates of each other.
 - The manifest works on Node 18 and 20.
+- Security: with Vite 6 the devtools' endpoints now sit behind Vite's Host check, as they already did with Vite 7 and 8. Before, a website could read captured arguments and results through DNS rebinding.
 
 ## 0.3.0
 
