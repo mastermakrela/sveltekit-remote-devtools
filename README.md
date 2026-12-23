@@ -8,7 +8,7 @@ Dev-only devtool for SvelteKit [remote functions](https://svelte.dev/docs/kit/re
 - **Timeline**: every remote call, decoded. Payloads are `base64url(devalue)` on the wire and unreadable in the Network tab; here you see the argument, the result, the SSR calls that ran while the page rendered, and for commands and forms the single-flight refresh tree: which queries the client asked to refresh (`.updates(...)`), which the server refreshed itself (`refresh()` / `refreshAll()`), which were ignored, and the new values.
 - **Live**: the queries Kit currently holds in its client cache for this page, with their arguments and last known values.
 
-Works with SvelteKit 2.27+ (tested on 2.70 and 3.1), Vite 6.3+, Svelte 5, any package manager. Input/output types need TypeScript 5 or 6 in the app (TypeScript 7 has no compiler API yet); without it everything else still works.
+Works with SvelteKit 2.27+ (tested on 2.70 and 3.7), Vite 6.3+, Svelte 5.25+, any package manager. Input/output types need TypeScript 5, 6 or 7.1+ in the app (7.0 has no compiler API, and 7.1's works only when Vite runs on Node, not Bun); without it everything else still works.
 
 ## Install
 
@@ -69,7 +69,7 @@ Everything is a Vite plugin; SvelteKit itself is not patched.
 | --- | --- |
 | Which remote functions exist, their URLs | Walk `src` with Kit's own `/[/.]remote\.[^/]+$/` pattern, hash the path with Kit's djb2, import each module through the SSR module runner and read `fn.__` (type, id, name) |
 | Input schema with constraints | Inside remote modules only, `$app/server` is swapped for a shim that forwards to the real functions and pins the schema on the returned object. Converted to JSON Schema via `~standard.jsonSchema` (Zod 4, ArkType…) or `@valibot/to-json-schema` |
-| TypeScript input/output types | One `ts.Program` over the remote files; Kit's public aliases (`RemoteQueryFunction<Input, Output, Validated>` etc.) carry them as type arguments |
+| TypeScript input/output types | One TypeScript program over the remote files; Kit's public aliases (`RemoteQueryFunction<Input, Output, Validated>` etc.) carry them as type arguments |
 | Every call, decoded, including SSR | The same shim wraps each handler. On settle it emits an event with the argument, result, duration, `event.isRemoteRequest` (HTTP vs SSR), the page pathname, a per-request id, and a synchronous snapshot of `state.remote.explicit` (server-initiated refreshes) and `state.remote.requested` (client-requested ones). Events go to the browser over the Vite HMR channel and into a ring buffer for pages that connect later |
 | Calls made by the browser | A tiny import-free `fetch` wrapper prepended to Kit's client entry (`transform` hook), so it runs before hydration. It records requests to `<base>/<appDir>/remote/*`, clones JSON responses, and adds an `x-remote-devtools-call` header so the server trace can be matched to the client call |
 | Kit's live query cache | The panel imports Kit's `runtime/client/client.js` by absolute path with the same `?v=` query Vite gives Kit's own imports, so it reads the app's real `query_map` instance. Only keys and proxy counts are read: touching a Query's getters would start fetches |

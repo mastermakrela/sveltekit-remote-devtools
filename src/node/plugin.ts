@@ -12,8 +12,8 @@ import { discover_remotes, importers, posix, remote_module_pattern } from './dis
 import { canonical, type HttpContract, type RemoteKind, type RemoteManifest, type RemoteFunctionEntry } from './manifest.ts';
 import { to_validation, type CapturedValidator } from './schema.ts';
 import { EMIT_SYMBOL, SCHEMA_SYMBOL, shim_source } from './shim.ts';
-// typescript is an optional peer: load the extractor only when types are wanted
-import type { TypeExtractor } from './types.ts';
+import { extract_types } from './types.ts';
+import { load_compiler, type OpenCompiler } from './typescript.ts';
 
 export const MANIFEST_PATH = '/__remote-devtools/manifest.json';
 export const EVENTS_PATH = '/__remote-devtools/events.json';
@@ -99,7 +99,7 @@ function http_contract(kind: RemoteKind, url: string): HttpContract {
 
 export function remoteDevtools(options: RemoteDevtoolsOptions = {}): Array<Plugin & ViteDevtoolsHook> {
 	const ui = options.ui ?? true;
-	const extract_types = options.types ?? true;
+	const with_types = options.types ?? true;
 
 	const package_dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 	const client_dir = path.join(package_dir, 'src', 'client');
@@ -115,7 +115,7 @@ export function remoteDevtools(options: RemoteDevtoolsOptions = {}): Array<Plugi
 	let subpath_imports: Record<string, string> = {};
 	let aliases: Alias[] = [];
 	let server: ViteDevServer;
-	let extractor: TypeExtractor | undefined;
+	let open_compiler: OpenCompiler | undefined;
 	let cached: Promise<RemoteManifest> | undefined;
 	const events: Array<Record<string, unknown>> = [];
 	let event_seq = 0;
@@ -156,10 +156,10 @@ export function remoteDevtools(options: RemoteDevtoolsOptions = {}): Array<Plugi
 		t = performance.now();
 		let types = new Map<string, RemoteFunctionEntry['types']>();
 		let types_error: string | undefined;
-		if (extract_types) {
+		if (with_types) {
 			try {
-				extractor ??= new (await import('./types.ts')).TypeExtractor(root);
-				types = extractor.extract(discovered.map((r) => r.file));
+				open_compiler ??= await load_compiler(root);
+				types = extract_types(open_compiler, root, discovered.map((r) => r.file));
 			} catch (error) {
 				types_error = error instanceof Error ? error.message : String(error);
 			}
