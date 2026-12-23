@@ -31,6 +31,8 @@ test.each([
 		get_tree: ['RemoteQueryFunction', 'void', '{children:Tree[]}', null],
 		pair: ['RemoteCommand', '[string,2]', 'void', '[string,2]'],
 		sign_up: ['RemoteForm', '{email:string}', '{ok:true}', '{email:string}'],
+		counts: ['RemoteQueryFunction', 'void', 'Record<string, number>', null],
+		rows: ['RemoteQueryFunction', 'void', '[id: string, note?: string | undefined, ...rest: number[]]', null],
 		wrapped: [null, 'bigint', 'string', null]
 	});
 });

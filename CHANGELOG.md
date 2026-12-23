@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Input and output types work with TypeScript 7.1.
+- Index signatures (`Record<string, X>`) and tuples with optional or rest elements keep their type text. They used to show up as `{}` or a plain tuple, which also reported unrelated functions as duplicates.
 
 ## 0.3.0
 

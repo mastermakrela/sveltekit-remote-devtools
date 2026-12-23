@@ -70,6 +70,8 @@ function walk(compiler: Compiler, root: string, files: string[]) {
 
 		if (checker.isTupleType(type)) {
 			const target = compiler.tuple_target(type);
+			// `TypeNode` has no optional or rest elements
+			if (target.elementFlags.some((flag) => !(flag & compiler.ElementFlags.Required))) return { kind: 'opaque', text: text(type) };
 			return { kind: 'tuple', readonly: target.readonly, elements: checker.getTypeArguments(type).map(nested) };
 		}
 
@@ -83,7 +85,8 @@ function walk(compiler: Compiler, root: string, files: string[]) {
 				return { kind: 'builtin', name: builtin, args: args.map(nested) };
 			}
 
-			if (type.getCallSignatures().length > 0) return { kind: 'opaque', text: text(type) };
+			// functions, and index signatures (`Record<string, X>`), which `TypeNode` cannot express
+			if (type.getCallSignatures().length > 0 || checker.getIndexInfosOfType(type).length > 0) return { kind: 'opaque', text: text(type) };
 
 			const properties: PropertyNode[] = checker.getPropertiesOfType(type).map((p) => {
 				const optional = !!(p.flags & compiler.SymbolFlags.Optional);

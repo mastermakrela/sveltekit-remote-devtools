@@ -18,4 +18,6 @@ export declare const ticks: RemoteLiveQueryFunction<void, AsyncIterable<number>>
 export declare const get_tree: RemoteQueryFunction<void, Tree>;
 export declare const pair: RemoteCommand<readonly [string, 2], void>;
 export declare const sign_up: RemoteForm<{ email: string }, { ok: true }>;
+export declare const counts: RemoteQueryFunction<void, Record<string, number>>;
+export declare const rows: RemoteQueryFunction<void, [id: string, note?: string, ...rest: number[]]>;
 export declare const wrapped: (id: bigint) => Promise<string>;
