@@ -203,7 +203,10 @@
 	.grip:hover,
 	.grip:focus-visible {
 		opacity: 1;
-		outline: none;
+	}
+	.grip:focus-visible {
+		outline: 1px solid var(--skrd-accent);
+		outline-offset: -1px;
 	}
 	.skrd-tabs {
 		flex: none;
@@ -241,7 +244,7 @@
 		padding: 0 5px;
 		border-radius: 2px;
 		background: var(--skrd-chip);
-		color: var(--skrd-dim);
+		color: var(--skrd-muted);
 		font-size: 11px;
 		line-height: 16px;
 	}
@@ -274,6 +277,11 @@
 	.pad {
 		padding: 8px;
 		overflow: auto;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.dot.busy {
+			animation: none;
+		}
 	}
 	@container skrd (max-width: 420px) {
 		.skrd-tabs button {

@@ -21,7 +21,7 @@
 		--skrd-fg: hsl(0, 0%, 15%);
 		--skrd-fg-strong: hsl(0, 0%, 8%);
 		--skrd-muted: hsl(0, 0%, 40%);
-		--skrd-dim: hsl(0, 0%, 50%);
+		--skrd-dim: hsl(0, 0%, 43%);
 		--skrd-line: hsl(0, 0%, 92%);
 		--skrd-hover: hsl(0, 0%, 95%);
 		--skrd-accent: hsl(12, 93%, 43%);

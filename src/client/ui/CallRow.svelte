@@ -49,7 +49,7 @@
 		<span class="file" title={fn?.file}>{short_file(fn?.file)}</span>
 		<span class="status">
 			{#if call.status === 'pending'}
-				<span class="spinner" aria-label="pending"></span>
+				<span class="spinner" role="img" aria-label="pending"></span>
 			{:else if call.status === 'failed'}
 				<span class="bad">failed</span>
 			{:else if call.stream}
@@ -285,6 +285,11 @@
 	@keyframes spin {
 		to {
 			transform: rotate(360deg);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.spinner {
+			animation: none;
 		}
 	}
 
