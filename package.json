@@ -17,7 +17,7 @@
 	},
 	"files": [
 		"dist",
-		"src/client",
+		"src",
 		"skills",
 		"DESIGN.md",
 		"CHANGELOG.md",

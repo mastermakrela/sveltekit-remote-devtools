@@ -30,7 +30,7 @@ Run `vite dev`, open any page, click the `● remote` pill bottom-right (or pres
 
 Options: `remoteDevtools({ ui: false })` keeps only the JSON endpoints; `types: false` skips the TypeScript checker.
 
-With [Vite DevTools](https://devtools.vite.dev) enabled (`bun add -d @vitejs/devtools`, then `devtools: true` in `vite.config`), the panel moves into its dock as "Remote functions" instead of floating. The plugin also loads the dock itself, because Vite DevTools injects it with `transformIndexHtml`, which SvelteKit never runs. The dock renders in the page, not an iframe, so every tab works there as well. The look follows [DESIGN.md](DESIGN.md).
+With [Vite DevTools](https://devtools.vite.dev) enabled (`bun add -d @vitejs/devtools`, then `devtools: true` in `vite.config`), the panel moves into its dock as "Remote functions" instead of floating. SvelteKit loads that dock itself since 3.3; for older versions the plugin does it. The dock renders in the page, not an iframe, so every tab works there as well. The look follows [DESIGN.md](DESIGN.md).
 
 Endpoints served by the dev server:
 
@@ -80,7 +80,7 @@ The panel is Svelte 5, compiled by the host app's own Svelte plugin (the package
 
 - Importing a remote module through the SSR runner registers it with Kit: after the manifest builds, orphan modules answer in dev although they would not exist in production. The Endpoints tab marks files that nothing imports.
 - Importing runs top-level code (database clients and friends) for every remote module, once.
-- `fn.__`, the setup plugin's `api.options`, the hash function and `state.remote` are Kit internals. They are stable across 2.27–3.0-next today but can change in any release.
+- `fn.__`, the setup plugin's `api.options`, the hash function and `state.remote` are Kit internals. They are stable across 2.27–3.7 today but can change in any release.
 - Result capture on the server truncates values above 64 KB and summarises class instances and Files.
 
 ## Development
@@ -88,4 +88,5 @@ The panel is Svelte 5, compiled by the host app's own Svelte plugin (the package
 ```sh
 bun run build   # tsc → dist (the Vite plugin; the UI is shipped as source). Also runs on pack/publish
 bun run check   # tsc + svelte-check
+bun test
 ```
