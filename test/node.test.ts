@@ -26,7 +26,7 @@ test('discover_remotes finds importers through relative paths, #imports and alia
 	write('src/routes/+page.svelte', `<script>import { x } from './local.remote'; import { y } from '#lib/b.remote'; import { z } from '$lib/c.remote';</script>`);
 	write('src/routes/local.remote.ts', '');
 
-	const found = discover_remotes(root, 'src', ['.ts'], { '#lib/*': './src/lib/*' }, [
+	const found = discover_remotes(root, 'src', ['.ts'], { '#none': null, '#lib/*': { types: null, default: ['./src/lib/*'] } }, [
 		{ find: '$lib', replacement: path.join(root, 'src/lib') }
 	]);
 	const by_file = Object.fromEntries(found.map((r) => [path.basename(r.file), importers(r)]));

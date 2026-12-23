@@ -112,7 +112,7 @@ export function remoteDevtools(options: RemoteDevtoolsOptions = {}): Array<Plugi
 	/** Vite DevTools is on: the UI mounts as one of its docks instead of as a floating panel */
 	let docked = false;
 	let vite_base = '/';
-	let subpath_imports: Record<string, string> = {};
+	let subpath_imports: Record<string, unknown> = {};
 	let aliases: Alias[] = [];
 	let server: ViteDevServer;
 	let open_compiler: OpenCompiler | undefined;

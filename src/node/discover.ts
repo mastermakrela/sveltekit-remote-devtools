@@ -66,7 +66,7 @@ export function discover_remotes(
 	root: string,
 	src_dir: string,
 	module_extensions: string[],
-	subpath_imports: Record<string, string>,
+	subpath_imports: Record<string, unknown>,
 	aliases: Alias[]
 ): DiscoveredRemote[] {
 	const sources = [...walk(path.resolve(root, src_dir))];
@@ -109,16 +109,24 @@ export function importers(remote: DiscoveredRemote, name?: string): string[] {
 	return [...new Set(reaching.map((i) => i.file))];
 }
 
+/** A subpath import may map to conditions or a list of fallbacks. shortcut: takes the first file, whatever its condition */
+function import_target(target: unknown): string | undefined {
+	if (typeof target === 'string') return target;
+	return target ? Object.values(target).map(import_target).find(Boolean) : undefined;
+}
+
 function resolve_specifier(
 	root: string,
 	importer: string,
 	specifier: string,
-	subpath_imports: Record<string, string>,
+	subpath_imports: Record<string, unknown>,
 	aliases: Alias[]
 ) {
 	if (specifier.startsWith('.')) return path.resolve(path.dirname(importer), specifier);
 
-	for (const [pattern, target] of Object.entries(subpath_imports)) {
+	for (const [pattern, value] of Object.entries(subpath_imports)) {
+		const target = import_target(value);
+		if (!target) continue;
 		if (pattern.endsWith('*') && specifier.startsWith(pattern.slice(0, -1))) {
 			return path.resolve(root, target.replace('*', specifier.slice(pattern.length - 1)));
 		}
