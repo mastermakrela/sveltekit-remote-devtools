@@ -199,10 +199,13 @@ export function remoteDevtools(options: RemoteDevtoolsOptions = {}): Array<Plugi
 			}
 		}
 
-		const group = (key: (f: RemoteFunctionEntry) => string) => {
-			const groups = Map.groupBy(functions, key);
-			return [...groups].filter(([, fns]) => fns.length > 1).map(([k, fns]) => ({ key: k, ids: fns.map((f) => f.id) }));
+		const group = (fns: RemoteFunctionEntry[], key: (f: RemoteFunctionEntry) => string) => {
+			const groups = new Map<string, string[]>();
+			for (const f of fns) groups.set(key(f), [...(groups.get(key(f)) ?? []), f.id]);
+			return [...groups].filter(([, ids]) => ids.length > 1);
 		};
+		// without types every signature reads `∅ → ∅`
+		const typed = functions.filter((f) => f.types.input || f.types.output);
 
 		return {
 			generatedAt: new Date().toISOString(),
@@ -211,8 +214,8 @@ export function remoteDevtools(options: RemoteDevtoolsOptions = {}): Array<Plugi
 			typesError: types_error,
 			files: discovered.map((r) => ({ file: r.file, hash: r.hash, importedBy: importers(r), error: errors.get(r.file) })),
 			functions,
-			duplicates: group((f) => f.signature).map(({ key, ids }) => ({ signature: key, ids })),
-			sameName: group((f) => f.name).map(({ key, ids }) => ({ name: key, ids }))
+			duplicates: group(typed, (f) => f.signature).map(([signature, ids]) => ({ signature, ids })),
+			sameName: group(functions, (f) => f.name).map(([name, ids]) => ({ name, ids }))
 		};
 	}
 

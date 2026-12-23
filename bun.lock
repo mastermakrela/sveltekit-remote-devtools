@@ -11,6 +11,7 @@
         "@standard-schema/spec": "^1.1.0",
         "@sveltejs/kit": "^3.7.0",
         "@sveltejs/ts-content-mapper": "^0.2.2",
+        "@sveltejs/vite-plugin-svelte": "^7.4.0",
         "@types/node": "^26.6.12",
         "@typescript/typescript6": "^6.0.2",
         "@valibot/to-json-schema": "^1.8.1",
