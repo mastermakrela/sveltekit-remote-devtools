@@ -11,6 +11,7 @@
 - `remote-functions-audit`: repeated calls with the same argument no longer count as N+1, and the script also runs through a symlink (pnpm, `skills add`).
 - Playground: "copy curl" sends form values that start with `@` or `<` as they are, instead of making curl read a file, and types with property names like `content-type` are quoted.
 - The panel works with Svelte 5.25 to 5.28 again, which the peer range always allowed.
+- Timeline: calls from another tab or an earlier page load no longer show up under a call of this page, a page with a query string no longer reads as a navigation, and your own data such as `{ class: 'btn' }` is no longer shown as a class instance.
 
 ## 0.3.0
 
