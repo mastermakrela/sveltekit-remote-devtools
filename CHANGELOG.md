@@ -10,6 +10,7 @@
 - Security: with Vite 6 the devtools' endpoints now sit behind Vite's Host check, as they already did with Vite 7 and 8. Before, a website could read captured arguments and results through DNS rebinding.
 - `remote-functions-audit`: repeated calls with the same argument no longer count as N+1, and the script also runs through a symlink (pnpm, `skills add`).
 - Playground: "copy curl" sends form values that start with `@` or `<` as they are, instead of making curl read a file, and types with property names like `content-type` are quoted.
+- Playground: from the full page, functions with an argument can be called on SvelteKit 2, and calls in apps with `paths.base` no longer get a 404.
 - The panel works with Svelte 5.25 to 5.28 again, which the peer range always allowed.
 - Timeline: calls from another tab or an earlier page load no longer show up under a call of this page, a page with a query string no longer reads as a navigation, and your own data such as `{ class: 'btn' }` is no longer shown as a class instance.
 - Accessibility: the resize handle shows a focus outline, animations respect reduced motion, and faded text in the light theme reaches 4.5:1 contrast.
