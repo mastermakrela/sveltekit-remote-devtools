@@ -1,7 +1,9 @@
-import { expect, test } from 'bun:test';
+import { expect, setDefaultTimeout, test } from 'bun:test';
 import path from 'node:path';
 
 const root = path.join(import.meta.dir, 'fixtures/types');
+// type-checking Kit's types from cold is slow on a CI runner
+setDefaultTimeout(30_000);
 
 /** Runs in Node: TypeScript 7's sync API does not work in Bun */
 function extract(compiler: string) {

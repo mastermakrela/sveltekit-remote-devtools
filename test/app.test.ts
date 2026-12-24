@@ -1,5 +1,5 @@
 // Runs the built package inside a small Kit app: what `vite dev` serves, and that `vite build` ships none of it.
-import { beforeAll, expect, test } from 'bun:test';
+import { beforeAll, expect, setDefaultTimeout, test } from 'bun:test';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { RemoteManifest } from '../src/node/manifest.ts';
@@ -21,6 +21,9 @@ interface Served {
 	foreign_host: number;
 }
 const serve = (env?: Record<string, string>): Served => JSON.parse(run(['node', '../serve.js'], app, env));
+
+// every test starts Vite, which takes longer than Bun's 5 s on a cold CI runner
+setDefaultTimeout(30_000);
 
 beforeAll(() => {
 	run(['node', 'node_modules/typescript/bin/tsc', '-p', 'tsconfig.json'], repo);
@@ -68,4 +71,4 @@ test('a production build contains none of the devtools', () => {
 	expect(files.length).toBeGreaterThan(10);
 	const leaks = files.map((f) => path.join(f.parentPath, f.name)).filter((f) => /virtual:sveltekit-remote-devtools|__remote-devtools|SK_REMOTE_DEVTOOLS|remote-devtools\.(emit|validator)/.test(fs.readFileSync(f, 'utf8')));
 	expect(leaks).toEqual([]);
-}, 30_000);
+});
