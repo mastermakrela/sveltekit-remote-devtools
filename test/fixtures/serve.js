@@ -9,7 +9,7 @@ await server.listen();
 const { port } = server.httpServer.address();
 const get = (path, init) => fetch(`http://127.0.0.1:${port}${path}`, init);
 
-const html = await (await get('/')).text();
+await (await get('/')).text(); // for the SSR call in `events`
 const manifest = await (await get('/__remote-devtools/manifest.json')).json();
 const { stringify } = await import('devalue');
 const add = manifest.functions.find((f) => f.name === 'add');
@@ -27,6 +27,6 @@ const foreign_host = await new Promise((resolve) =>
 	request({ port, host: '127.0.0.1', path: '/__remote-devtools/events.json', headers: { host: 'evil.example' } }, (res) => resolve(res.statusCode)).end()
 );
 
-console.log(JSON.stringify({ html, manifest, added, events, page, foreign_host }));
+console.log(JSON.stringify({ manifest, added, events, page, foreign_host }));
 await server.close();
 process.exit(0);

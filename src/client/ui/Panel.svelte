@@ -204,10 +204,6 @@
 	.grip:focus-visible {
 		opacity: 1;
 	}
-	.grip:focus-visible {
-		outline: 1px solid var(--skrd-accent);
-		outline-offset: -1px;
-	}
 	.skrd-tabs {
 		flex: none;
 		display: flex;
@@ -232,6 +228,7 @@
 	.skrd-tabs button:hover {
 		color: var(--skrd-fg-strong);
 	}
+	.grip:focus-visible,
 	.skrd-tabs button:focus-visible {
 		outline: 1px solid var(--skrd-accent);
 		outline-offset: -1px;

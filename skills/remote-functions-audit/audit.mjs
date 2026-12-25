@@ -28,11 +28,8 @@ function leaves(node, path, out) {
 		case 'builtin':
 			out.add(`${path}:${node.name}`);
 			return out;
-		case 'opaque':
-			out.add(`${path}:${node.text}`);
-			return out;
 		default:
-			out.add(`${path}:${node.kind}`);
+			out.add(`${path}:${node.text ?? node.kind}`);
 			return out;
 	}
 }

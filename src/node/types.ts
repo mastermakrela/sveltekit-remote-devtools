@@ -111,7 +111,7 @@ function walk(compiler: Compiler, root: string, files: string[]) {
 		['Promise', 'AsyncIterable'].includes(external_name(type) ?? '') ? (checker.getTypeArguments(type)[0] ?? type) : type;
 
 	for (const file of files) {
-		for (const symbol of compiler.exports_of(path.join(root, file)) ?? []) {
+		for (const symbol of compiler.exports_of(path.join(root, file))) {
 			if (!(symbol.flags & compiler.SymbolFlags.Value)) continue; // an exported type
 			const type = compiler.type_of(symbol);
 			const alias = compiler.alias_of(type);
@@ -132,7 +132,7 @@ function walk(compiler: Compiler, root: string, files: string[]) {
 
 			// Fallback: user wrapped the function in their own type — read the call signature
 			const signature = type.getCallSignatures()[0];
-			const param = signature && compiler.parameters_of(signature)[0];
+			const param = signature?.getParameters()[0];
 			result.set(`${file}#${symbol.name}`, {
 				alias: alias?.name ?? null,
 				input: param ? info(compiler.type_of(param)) : null,

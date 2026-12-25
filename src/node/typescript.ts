@@ -11,6 +11,7 @@ export interface TsSymbol {
 
 export interface TsSignature {
 	getReturnType(): TsType;
+	getParameters(): readonly TsSymbol[];
 }
 
 export interface TsType {
@@ -22,18 +23,17 @@ export interface TsType {
 	getCallSignatures(): readonly TsSignature[];
 }
 
-type FlagName<Names extends string> = Record<Names, number>;
-
 /** One type-checked program. Close it when done: with TypeScript 7 it owns a process. */
 export interface Compiler {
 	// the numbers differ between versions
-	TypeFlags: FlagName<
+	TypeFlags: Record<
 		| 'BooleanLiteral' | 'Boolean' | 'StringLiteral' | 'NumberLiteral' | 'String' | 'Number' | 'BigInt' | 'Null' | 'Undefined'
-		| 'Void' | 'Any' | 'Unknown' | 'Never' | 'ESSymbol' | 'TemplateLiteral' | 'Object' | 'Union' | 'Intersection'
+		| 'Void' | 'Any' | 'Unknown' | 'Never' | 'ESSymbol' | 'TemplateLiteral' | 'Object' | 'Union' | 'Intersection',
+		number
 	>;
-	ObjectFlags: FlagName<'Reference'>;
-	SymbolFlags: FlagName<'Optional' | 'Value'>;
-	ElementFlags: FlagName<'Required'>;
+	ObjectFlags: Record<'Reference', number>;
+	SymbolFlags: Record<'Optional' | 'Value', number>;
+	ElementFlags: Record<'Required', number>;
 	/** the calls both versions spell the same */
 	checker: {
 		isTupleType(type: TsType): boolean;
@@ -43,14 +43,12 @@ export interface Compiler {
 		getIndexInfosOfType(type: TsType): readonly unknown[];
 	};
 	text(type: TsType): string;
-	/** `null` when the file is not a module */
-	exports_of(file: string): readonly TsSymbol[] | null;
+	exports_of(file: string): readonly TsSymbol[];
 	type_of(symbol: TsSymbol): TsType;
 	alias_of(type: TsType): { name: string; args: readonly TsType[] } | null;
 	/** Members of a union or an intersection */
 	members_of(type: TsType): readonly TsType[];
 	tuple_target(type: TsType): { readonly: boolean; elementFlags: readonly number[] };
-	parameters_of(signature: TsSignature): readonly TsSymbol[];
 	/** Declared by TypeScript's own lib files or by a package */
 	is_external(symbol: TsSymbol): boolean;
 	close(): void;
@@ -96,7 +94,7 @@ export function typescript6(ts: typeof TypeScript6, root: string): OpenCompiler 
 			exports_of(file) {
 				const source = current.getSourceFile(file);
 				const module = source && checker.getSymbolAtLocation(source);
-				return module ? checker.getExportsOfModule(module) : null;
+				return module ? checker.getExportsOfModule(module) : [];
 			},
 			// the location only matters for narrowing, which declarations have none of
 			type_of: (symbol) => checker.getTypeOfSymbolAtLocation(symbol as TypeScript6.Symbol, current.getSourceFile(files[0])!),
@@ -106,7 +104,6 @@ export function typescript6(ts: typeof TypeScript6, root: string): OpenCompiler 
 			},
 			members_of: (type) => (type as TypeScript6.UnionOrIntersectionType).types,
 			tuple_target: (type) => (type as TypeScript6.TupleTypeReference).target,
-			parameters_of: (signature) => (signature as TypeScript6.Signature).parameters,
 			is_external: (symbol) =>
 				!!(symbol as TypeScript6.Symbol).declarations?.some((d) => {
 					const source = d.getSourceFile();
@@ -127,14 +124,13 @@ function start(ts: typeof TypeScript7, root: string) {
 	}
 }
 
-export function typescript7(ts: typeof TypeScript7, root: string): OpenCompiler {
+function typescript7(ts: typeof TypeScript7, root: string): OpenCompiler {
 	return (files) => {
 		// Starting the process takes a few milliseconds, so each extraction gets its own: nothing to keep in sync
 		// with the file system, nothing left running when Vite restarts.
 		const api = start(ts, root);
 		try {
-			const config = path.join(root, 'tsconfig.json');
-			const { options, fileNames } = api.parseConfigFile(config);
+			const { options, fileNames } = api.parseConfigFile(path.join(root, 'tsconfig.json'));
 			const snapshot = api.createSnapshot({
 				createPrograms: [{ rootFiles: [...files, ...ambient(fileNames)], compilerOptions: { ...options, noEmit: true } }]
 			});
@@ -145,7 +141,7 @@ export function typescript7(ts: typeof TypeScript7, root: string): OpenCompiler 
 				text: (type) => checker.typeToString(type as TypeScript7.Type, undefined, ts.TypeFormatFlags.NoTruncation),
 				exports_of(file) {
 					const module = checker.getSymbolOfSourceFile(file);
-					return module ? checker.getExportsOfModule(module) : null;
+					return module ? checker.getExportsOfModule(module) : [];
 				},
 				type_of: (symbol) => checker.getNonMissingTypeOfSymbol(symbol as TypeScript7.Symbol),
 				alias_of(type) {
@@ -154,7 +150,6 @@ export function typescript7(ts: typeof TypeScript7, root: string): OpenCompiler 
 				},
 				members_of: (type) => (type as TypeScript7.UnionOrIntersectionType).getTypes(),
 				tuple_target: (type) => (type as TypeScript7.TupleTypeReference).getTarget(),
-				parameters_of: (signature) => (signature as TypeScript7.Signature).getParameters(),
 				// lib files ship in a platform package, so they are in node_modules as well
 				is_external: (symbol) => (symbol as TypeScript7.Symbol).declarations.some((d) => d.path.includes('/node_modules/')),
 				close: () => api.close()
