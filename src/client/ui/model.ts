@@ -1,6 +1,6 @@
 // Pure view-model helpers for the Timeline and Live tabs: grouping, refresh trees, last-known values
 // and compact value previews. No components here — they derive from these.
-import { decode_payload, decode_server_value, split_key, store } from '../store.svelte.ts';
+import { decode_payload, decode_server_value, placeholders, split_key, store } from '../store.svelte.ts';
 import type { CallKind, ClientCall, LiveQuery, ServerCall } from '../store.svelte.ts';
 
 export const KIND_LABEL: Record<CallKind, string> = {
@@ -76,16 +76,14 @@ function plain(value: unknown): value is Record<string, unknown> {
 export function special(value: unknown): Special | null {
 	if (typeof File !== 'undefined' && value instanceof File) return { tag: 'file', name: value.name, size: value.size, type: value.type };
 	if (!plain(value)) return null;
-	const keys = Object.keys(value);
-	const only = (key: string) => keys.length === 1 && keys[0] === key;
-	if (typeof value.class === 'string') {
+	if (placeholders.has(value)) {
 		const { class: name, ...rest } = value;
-		return { tag: 'class', name, rest };
+		if (name !== undefined) return { tag: 'class', name: String(name), rest };
+		if ('function' in value) return { tag: 'function', name: String(value.function) };
+		return 'iterable' in value ? { tag: 'iterable', name: String(value.iterable) } : { tag: 'promise' };
 	}
-	if (only('function') && typeof value.function === 'string') return { tag: 'function', name: value.function };
-	if (only('iterable') && typeof value.iterable === 'string') return { tag: 'iterable', name: value.iterable };
-	if (only('promise') && value.promise === true) return { tag: 'promise' };
-	if (only('unserializable')) return { tag: 'unserializable', message: String(value.unserializable) };
+	const keys = Object.keys(value);
+	if (keys.length === 1 && 'unserializable' in value) return { tag: 'unserializable', message: String(value.unserializable) };
 	if (keys.length === 2 && 'undecodable' in value && 'raw' in value) {
 		return { tag: 'undecodable', message: String(value.undecodable), raw: String(value.raw) };
 	}
@@ -350,7 +348,8 @@ export function navigations(entries: TimelineEntry[]): Record<string, string> {
 	const out: Record<string, string> = {};
 	let last: string | null = null;
 	for (const entry of entries) {
-		const path = entry.type === 'ssr' ? entry.pathname : entry.call.pathname;
+		// the server only knows the path, so a render of /x and a call from /x?tab=1 are the same page
+		const path = entry.type === 'ssr' ? entry.pathname : entry.call.pathname.split('?')[0];
 		if (entry.type === 'client' && last !== null && path !== last) out[entry.key] = path;
 		last = path;
 	}

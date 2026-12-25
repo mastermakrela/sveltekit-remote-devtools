@@ -22,7 +22,7 @@ export function format_type(node: TypeNode, depth = 0): string {
 		case 'object': {
 			if (node.properties.length === 0) return '{}';
 			const lines = node.properties.map(
-				(p) => `${pad(depth + 1)}${p.name}${p.optional ? '?' : ''}: ${format_type(p.type, depth + 1)};`
+				(p) => `${pad(depth + 1)}${/^[\w$]+$/.test(p.name) ? p.name : JSON.stringify(p.name)}${p.optional ? '?' : ''}: ${format_type(p.type, depth + 1)};`
 			);
 			return `{\n${lines.join('\n')}\n${pad(depth)}}`;
 		}

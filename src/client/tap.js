@@ -6,11 +6,15 @@
 // notifies listeners. Decoding (devalue + the app's transport) and the UI happen in `main.ts`, which is
 // imported lazily once the page has loaded.
 
+/** The dev server buffers calls of earlier page loads and other tabs, whose `seq` starts at 1 as well */
+const page_id = Math.random().toString(36).slice(2);
+
 const prefix = globalThis.__SK_REMOTE_DEVTOOLS_PREFIX__ ?? '/_app/remote/';
 
 /**
  * @typedef {object} TapRecord
  * @property {number} seq
+ * @property {string} correlation sent along with the request, comes back on the server's trace of it
  * @property {string} url
  * @property {string} method
  * @property {string | null} body raw request body when it was a string
@@ -56,11 +60,11 @@ if (!store.installed) {
 		if (typeof url !== 'string' || !url.includes(prefix)) return original.call(this, input, init);
 
 		const seq = ++store.seq;
-		// Correlation id for the server-side trace of this same call. Only added when we control the init
-		// object; Kit always calls fetch(url, init) so a Request input is the rare case.
+		const correlation = `${page_id}-${seq}`;
+		// Only added when we control the init object; Kit always calls fetch(url, init) so a Request input is the rare case.
 		if (!(input instanceof Request)) {
 			const headers = new Headers(init?.headers);
-			headers.set('x-remote-devtools-call', String(seq));
+			headers.set('x-remote-devtools-call', correlation);
 			init = { ...init, headers };
 		}
 
@@ -68,6 +72,7 @@ if (!store.installed) {
 		/** @type {TapRecord} */
 		const record = {
 			seq,
+			correlation,
 			url,
 			method: (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase(),
 			body: typeof body === 'string' ? body : null,

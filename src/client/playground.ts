@@ -280,13 +280,13 @@ export function parse_source(source: string, mode: ArgMode): unknown {
 	return new Function(`return (${source});`)();
 }
 
-// Kit 2.x takes `(value, transport)`, Kit 3 reads the transport itself
+// Kit 2.x takes `(value, transport)`, Kit 3 reads the transport itself. No app runs on the full page.
 export function encode_query_arg(value: unknown): string {
-	return stringify_remote_arg.length >= 2 ? stringify_remote_arg(value, app?.hooks?.transport) : stringify_remote_arg(value);
+	return stringify_remote_arg.length >= 2 ? stringify_remote_arg(value, app?.hooks?.transport ?? {}) : stringify_remote_arg(value);
 }
 
 export async function encode_command_arg(value: unknown): Promise<string> {
-	return stringify_command_arg.length >= 2 ? stringify_command_arg(value, app?.hooks?.transport) : stringify_command_arg(value);
+	return stringify_command_arg.length >= 2 ? stringify_command_arg(value, app?.hooks?.transport ?? {}) : stringify_command_arg(value);
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -305,7 +305,8 @@ export interface PlaygroundRequest {
 export async function build_request(fn: RemoteFunctionEntry, arg: unknown): Promise<PlaygroundRequest> {
 	const endpoint = `${base}/${app_dir}/remote/${fn.id}`;
 	const headers: Record<string, string> = {
-		'x-sveltekit-pathname': location.pathname,
+		// the full page lives outside `paths.base`, and Kit answers 404 to calls from there
+		'x-sveltekit-pathname': location.pathname.startsWith(`${base}/`) ? location.pathname : `${base}/`,
 		'x-sveltekit-search': location.search
 	};
 	switch (fn.kind) {
@@ -348,7 +349,8 @@ export function curl_line(request: PlaygroundRequest): string {
 	}
 	if (request.body instanceof FormData) {
 		for (const [key, value] of request.body) {
-			if (typeof value === 'string') parts.push('-F', shell_quote(`${key}=${value}`));
+			// not -F: it reads a file when the value starts with @ or <
+			if (typeof value === 'string') parts.push('--form-string', shell_quote(`${key}=${value}`));
 			else if (value.name) parts.push('-F', shell_quote(`${key}=@${value.name}`));
 		}
 	} else if (request.body !== null) parts.push('--data', shell_quote(request.body));

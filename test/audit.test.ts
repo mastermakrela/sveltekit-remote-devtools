@@ -1,4 +1,7 @@
 import { expect, test } from 'bun:test';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import type { RemoteKind, TypeNode } from '../src/node/manifest.ts';
 import { duplicates, n_plus_one, unhandled_updates } from '../skills/remote-functions-audit/audit.mjs';
 
@@ -39,7 +42,7 @@ test('duplicates: exact and near duplicates surface, same shape across read/writ
 });
 
 test('n_plus_one: one query with 3+ arguments per SSR render or HTTP burst', () => {
-	const call = (args: string, at: number, origin = 'http', requestId = 0) => ({ kind: 'query', id: 'h/getWool', pathname: '/', origin, requestId, args, at });
+	const call = (args: string, at: number, origin = 'http', requestId = 0) => ({ kind: 'query', id: 'h/getWool', pathname: '/', origin, requestId, args: { text: args, truncated: false }, at });
 	expect(n_plus_one([call('"a"', 0), call('"b"', 50), call('"c"', 120)])).toEqual([{ id: 'h/getWool', origin: 'http', pathname: '/', calls: 3 }]);
 	// the same arguments again, or calls far apart, are not N+1
 	expect(n_plus_one([call('"a"', 0), call('"a"', 10), call('"b"', 20), call('"c"', 500)])).toEqual([]);
@@ -54,4 +57,13 @@ test('unhandled_updates: .updates() keys left in requested after a successful wr
 			{ kind: 'command', id: 'h/broken', outcome: 'error', requested: ['h/getWool/Ii'] }
 		])
 	).toEqual([{ id: 'h/shear', queries: ['h/getWool'] }]);
+});
+
+test('the script runs through a symlink', () => {
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'skrd-'));
+	const link = path.join(dir, 'audit.mjs');
+	fs.symlinkSync(path.join(import.meta.dir, '../skills/remote-functions-audit/audit.mjs'), link);
+	const { stderr, exitCode } = Bun.spawnSync(['node', link]);
+	fs.rmSync(dir, { recursive: true });
+	expect([exitCode, stderr.toString()]).toEqual([1, expect.stringContaining('usage: audit.mjs')]);
 });

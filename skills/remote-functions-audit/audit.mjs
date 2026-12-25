@@ -2,6 +2,7 @@
 // Audits a SvelteKit app's remote functions from what sveltekit-remote-devtools serves during `vite dev`.
 // Usage: node audit.mjs <dev server origin, e.g. http://[::1]:5173> [min duplicate score, default 0.6]
 
+import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 /** Flattens a manifest TypeNode into `path:kind` leaves. `[]` and `?` are dropped so `User` ~ `User[]` and optional ~ required */
@@ -28,7 +29,7 @@ function leaves(node, path, out) {
 			out.add(`${path}:${node.name}`);
 			return out;
 		default:
-			out.add(`${path}:${node.kind}`);
+			out.add(`${path}:${node.text ?? node.kind}`);
 			return out;
 	}
 }
@@ -85,10 +86,10 @@ export function n_plus_one(events) {
 		const key = e.origin === 'ssr' ? `ssr ${e.requestId} ${e.id}` : `http ${e.pathname} ${e.id}`;
 		const burst = open.get(key);
 		if (burst && (e.origin === 'ssr' || e.at - burst.last <= 100)) {
-			burst.args.add(e.args);
+			burst.args.add(e.args.text);
 			burst.last = e.at;
 		} else {
-			const fresh = { id: e.id, origin: e.origin, pathname: e.pathname, args: new Set([e.args]), last: e.at };
+			const fresh = { id: e.id, origin: e.origin, pathname: e.pathname, args: new Set([e.args.text]), last: e.at };
 			open.set(key, fresh);
 			bursts.push(fresh);
 		}
@@ -130,7 +131,8 @@ function describe(f) {
 	return `${f.id} (${f.kind}, ${f.file}, ${n} importer${n === 1 ? '' : 's'})`;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+// `import.meta.url` is the real path, argv[1] may go through a symlink (pnpm, `skills add`)
+if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
 	const [origin, min] = process.argv.slice(2);
 	if (!origin) {
 		console.error('usage: audit.mjs <dev server origin, e.g. http://[::1]:5173> [min duplicate score]');

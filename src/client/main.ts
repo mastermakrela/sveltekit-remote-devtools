@@ -12,7 +12,8 @@ if (!document.getElementById(HOST_ID)) {
 	document.body.appendChild(host);
 	store.connect();
 	if (docked) {
-		// Vite DevTools injects its dock with `transformIndexHtml`, which SvelteKit never runs, so load it here.
+		// SvelteKit loads the Vite DevTools dock itself only since 3.3. There this is a second tag for the same
+		// module URL, which the browser runs once.
 		// The dock then mounts the panel through `dock.ts`.
 		const script = document.createElement('script');
 		script.type = 'module';

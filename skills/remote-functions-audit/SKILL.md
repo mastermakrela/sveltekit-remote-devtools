@@ -25,7 +25,7 @@ node <this skill's dir>/audit.mjs 'http://[::1]:5173'      # the origin your dev
 node <this skill's dir>/audit.mjs 'http://[::1]:5173' 0.5  # lower the duplicate similarity bar (default 0.6)
 ```
 
-Every finding is a lead, not a verdict: open the code before proposing anything. If the output says types are unavailable (TypeScript 7, or none installed), the duplicate check is skipped and the rest still works.
+Every finding is a lead, not a verdict: open the code before proposing anything. If the output says types are unavailable (no TypeScript in the app, version 7.0, or version 7 with Vite running on Bun), the duplicate check is skipped and the rest still works.
 
 ## 3. Act on each section
 

@@ -12,8 +12,8 @@ import { discover_remotes, importers, posix, remote_module_pattern } from './dis
 import { canonical, type HttpContract, type RemoteKind, type RemoteManifest, type RemoteFunctionEntry } from './manifest.ts';
 import { to_validation, type CapturedValidator } from './schema.ts';
 import { EMIT_SYMBOL, SCHEMA_SYMBOL, shim_source } from './shim.ts';
-// typescript is an optional peer: load the extractor only when types are wanted
-import type { TypeExtractor } from './types.ts';
+import { extract_types } from './types.ts';
+import { load_compiler, type OpenCompiler } from './typescript.ts';
 
 export const MANIFEST_PATH = '/__remote-devtools/manifest.json';
 export const EVENTS_PATH = '/__remote-devtools/events.json';
@@ -99,7 +99,7 @@ function http_contract(kind: RemoteKind, url: string): HttpContract {
 
 export function remoteDevtools(options: RemoteDevtoolsOptions = {}): Array<Plugin & ViteDevtoolsHook> {
 	const ui = options.ui ?? true;
-	const extract_types = options.types ?? true;
+	const with_types = options.types ?? true;
 
 	const package_dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 	const client_dir = path.join(package_dir, 'src', 'client');
@@ -112,10 +112,10 @@ export function remoteDevtools(options: RemoteDevtoolsOptions = {}): Array<Plugi
 	/** Vite DevTools is on: the UI mounts as one of its docks instead of as a floating panel */
 	let docked = false;
 	let vite_base = '/';
-	let subpath_imports: Record<string, string> = {};
+	let subpath_imports: Record<string, unknown> = {};
 	let aliases: Alias[] = [];
 	let server: ViteDevServer;
-	let extractor: TypeExtractor | undefined;
+	let open_compiler: OpenCompiler | undefined;
 	let cached: Promise<RemoteManifest> | undefined;
 	const events: Array<Record<string, unknown>> = [];
 	let event_seq = 0;
@@ -156,10 +156,10 @@ export function remoteDevtools(options: RemoteDevtoolsOptions = {}): Array<Plugi
 		t = performance.now();
 		let types = new Map<string, RemoteFunctionEntry['types']>();
 		let types_error: string | undefined;
-		if (extract_types) {
+		if (with_types) {
 			try {
-				extractor ??= new (await import('./types.ts')).TypeExtractor(root);
-				types = extractor.extract(discovered.map((r) => r.file));
+				open_compiler ??= await load_compiler(root);
+				types = extract_types(open_compiler, root, discovered.map((r) => r.file));
 			} catch (error) {
 				types_error = error instanceof Error ? error.message : String(error);
 			}
@@ -199,10 +199,13 @@ export function remoteDevtools(options: RemoteDevtoolsOptions = {}): Array<Plugi
 			}
 		}
 
-		const group = (key: (f: RemoteFunctionEntry) => string) => {
-			const groups = Map.groupBy(functions, key);
-			return [...groups].filter(([, fns]) => fns.length > 1).map(([k, fns]) => ({ key: k, ids: fns.map((f) => f.id) }));
+		const group = (fns: RemoteFunctionEntry[], key: (f: RemoteFunctionEntry) => string) => {
+			const groups = new Map<string, string[]>();
+			for (const f of fns) groups.set(key(f), [...(groups.get(key(f)) ?? []), f.id]);
+			return [...groups].filter(([, ids]) => ids.length > 1);
 		};
+		// without types every signature reads `∅ → ∅`
+		const typed = functions.filter((f) => f.types.input || f.types.output);
 
 		return {
 			generatedAt: new Date().toISOString(),
@@ -211,8 +214,8 @@ export function remoteDevtools(options: RemoteDevtoolsOptions = {}): Array<Plugi
 			typesError: types_error,
 			files: discovered.map((r) => ({ file: r.file, hash: r.hash, importedBy: importers(r), error: errors.get(r.file) })),
 			functions,
-			duplicates: group((f) => f.signature).map(({ key, ids }) => ({ signature: key, ids })),
-			sameName: group((f) => f.name).map(({ key, ids }) => ({ name: key, ids }))
+			duplicates: group(typed, (f) => f.signature).map(([signature, ids]) => ({ signature, ids })),
+			sameName: group(functions, (f) => f.name).map(([name, ids]) => ({ name, ids }))
 		};
 	}
 
@@ -415,6 +418,14 @@ export function remoteDevtools(options: RemoteDevtoolsOptions = {}): Array<Plugi
 						}
 					);
 				});
+
+				return () => {
+					// Vite 6 adds its Host check, the guard against DNS rebinding, after the middlewares above, which
+					// serve captured arguments and results. Vite 7 and later add it first.
+					const { stack } = server.middlewares;
+					const check = stack.findIndex(({ handle }) => (handle as { name?: string }).name === 'viteHostCheckMiddleware');
+					if (check > 0) stack.unshift(...stack.splice(check, 1));
+				};
 			}
 		}
 	];

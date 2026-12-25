@@ -8,8 +8,7 @@
 	import { navigations, short_file, ssr_groups, type TimelineEntry } from './model.ts';
 
 	let filter = $state('');
-	/** the scroll container, set by the `follow` attachment (not reactive: only event handlers read it) */
-	let list: HTMLDivElement | null = null;
+	let list: HTMLDivElement;
 	/** follow new entries unless the user scrolled up */
 	let stick = $state(true);
 
@@ -41,21 +40,19 @@
 	const pending = $derived(store.client.filter((c) => c.status === 'pending').length);
 
 	function onscroll() {
-		if (!list) return;
 		stick = list.scrollHeight - list.scrollTop - list.clientHeight < 24;
 	}
 
-	/** keeps the newest entry in view; re-runs whenever entries change or a pending call settles */
-	function follow(node: HTMLDivElement) {
-		list = node;
+	// keeps the newest entry in view; re-runs whenever entries change or a pending call settles
+	$effect(() => {
 		void entries.length;
 		void pending;
-		if (stick) node.scrollTop = node.scrollHeight;
-	}
+		if (stick) list.scrollTop = list.scrollHeight;
+	});
 
 	function to_bottom() {
 		stick = true;
-		if (list) list.scrollTop = list.scrollHeight;
+		list.scrollTop = list.scrollHeight;
 	}
 </script>
 
@@ -65,7 +62,7 @@
 		<span class="count">{total} client {total === 1 ? 'call' : 'calls'}{pending ? ` · ${pending} pending` : ''}</span>
 		<button onclick={() => store.clear_timeline()} title="Hide everything so far (the Live tab keeps last-known values)">clear</button>
 	</div>
-	<div class="list" {@attach follow} {onscroll}>
+	<div class="list" bind:this={list} {onscroll}>
 		{#if entries.length === 0}
 			<p class="empty">
 				{#if filter}

@@ -43,13 +43,19 @@ export function decode_response_data(data: string): RemoteFunctionData {
 	}) as RemoteFunctionData;
 }
 
+/** Objects the server shim sent in place of values devalue cannot represent. The app's own data can have the same shape */
+export const placeholders = new WeakSet<object>();
+
 /** Parses a devalue string produced by the server shim's safe_stringify */
 export function decode_server_value(text: string): unknown {
 	try {
 		return devalue.parse(text, {
 			...app_decoders(),
 			File: (v) => v,
-			Unknown: (v) => v
+			Unknown: (v: object) => {
+				placeholders.add(v);
+				return v;
+			}
 		});
 	} catch (error) {
 		return { undecodable: String(error), raw: text };
@@ -76,6 +82,7 @@ export type CallKind = 'query' | 'query_batch' | 'query_live' | 'command' | 'for
 
 export interface ClientCall {
 	seq: number;
+	correlation: string;
 	id: string;
 	hash: string;
 	name: string;
@@ -188,6 +195,7 @@ class DevtoolsStore {
 			const { id, hash, name, payload, extra } = parse_url(record.url);
 			call = {
 				seq: record.seq,
+				correlation: record.correlation,
 				id,
 				hash,
 				name,
@@ -253,13 +261,15 @@ class DevtoolsStore {
 		if (call.correlation) {
 			// Every server call made during one HTTP request shares the correlation id: the function itself
 			// plus the queries re-run for single-flight refreshes. Only the former is the client call's twin.
-			// The correlation id is a per-tab counter, so an event buffered from an earlier page load (or
-			// another tab) can carry the same number: only match events that finished after the request began.
-			const seq = Number(call.correlation);
-			const client = this.client.find((c) => c.seq === seq && call.at >= c.at - 1000);
-			if (client && call.id === client.id) client.server = call;
+			const client = this.client.find((c) => c.correlation === call.correlation);
+			if (client && call.id === client.id) {
+				client.server = call;
+				// the manifest does not know functions declared outside `src`
+				if (client.kind === 'unknown') client.kind = call.kind ?? 'unknown';
+			}
+			// a live query reports its nested calls for as long as it streams, hence the cap.
 			// reassign rather than `(children ??= []).push()`: `??=` yields the raw array, not the $state proxy
-			else if (client) client.children = [...(client.children ?? []), call];
+			else if (client) client.children = [...(client.children ?? []), call].slice(-MAX_ENTRIES);
 		}
 		this.refresh_live();
 	}
@@ -349,6 +359,7 @@ class DevtoolsStore {
 
 export interface TapRecord {
 	seq: number;
+	correlation: string;
 	url: string;
 	method: string;
 	body: string | null;

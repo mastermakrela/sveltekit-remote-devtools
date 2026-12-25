@@ -43,7 +43,7 @@ Light is the default. Dark follows `prefers-color-scheme: dark`, using svelte.de
 | Headings, names | `--skrd-fg-strong` | `--sk-fg-1` | `--sk-fg-1` |
 | Body text | `--skrd-fg` | `--sk-fg-2` | `--sk-fg-2` |
 | Secondary text | `--skrd-muted` | `--sk-fg-3` | `--sk-fg-3` |
-| Faded text, comments | `--skrd-dim` | `--sk-fg-4` | `--sk-fg-4` |
+| Faded text, comments | `--skrd-dim` | `--sk-fg-4`, darkened to 43% for 4.5:1 on every background | `--sk-fg-4` |
 | Accent: active tab, focus, writes | `--skrd-accent` | `--sk-fg-accent` hsl(12 93% 43%) | hsl(12 94% 62%) |
 | Reads (queries), links | `--skrd-blue` | `--shiki-token-keyword` hsl(204 100% 38%) | hsl(204 88% 65%) |
 | Strings | `--skrd-str` | `--shiki-token-string` hsl(30 100% 30%) | hsl(41 37% 68%) |
